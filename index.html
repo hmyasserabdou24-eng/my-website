@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>حاسبة المعدل الجامعي</title>
+  <style>
+    /* قواعد بسيطة عامة */
+    html,body,#root { height: 100%; }
+    body { margin: 0; background: #0f0f18; font-family: "Segoe UI", Tahoma, sans-serif; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing: grayscale; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Babel Standalone for JSX (only for quick demo / development) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    // Use React hooks from the global React
+    const { useState } = React;
+
+    const initialSubject = () => ({
+      id: Date.now() + Math.random(),
+      name: "",
+      coefficient: "",
+      credit: "",
+      hasTP: false,
+      hasTD: false,
+      tp: "",
+      td: "",
+      exam: "",
+    });
+
+    const calcSubjectGrade = (subject) => {
+      const exam = parseFloat(subject.exam) || 0;
+      const tp = parseFloat(subject.tp) || 0;
+      const td = parseFloat(subject.td) || 0;
+
+      const hasTP = subject.hasTP;
+      const hasTD = subject.hasTD;
+
+      if (!hasTP && !hasTD) {
+        return exam;
+      }
+
+      let tdtpAvg = 0;
+      let count = 0;
+      if (hasTP) { tdtpAvg += tp; count++; }
+      if (hasTD) { tdtpAvg += td; count++; }
+      tdtpAvg = count > 0 ? tdtpAvg / count : 0;
+
+      return tdtpAvg * 0.4 + exam * 0.6;
+    };
+
+    const getMentionColor = (g) => {
+      if (g >= 16) return "#10b981";
+      if (g >= 14) return "#3b82f6";
+      if (g >= 12) return "#f59e0b";
+      if (g >= 10) return "#f97316";
+      return "#ef4444";
+    };
+
+    const getMention = (g) => {
+      if (g >= 16) return "ممتاز";
+      if (g >= 14) return "جيد جداً";
+      if (g >= 12) return "جيد";
+      if (g >= 10) return "مقبول";
+      return "راسب";
+    };
+
+    function App() {
+      const [subjects, setSubjects] = useState([initialSubject()]);
+      const [calculated, setCalculated] = useState(false);
+
+      const updateSubject = (id, field, value) => {
+        setSubjects((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, [field]: value } : s))
+        );
+        setCalculated(false);
+      };
+
+      const addSubject = () => {
+        setSubjects((prev) => [...prev, initialSubject()]);
+        setCalculated(false);
+      };
+
+      const removeSubject = (id) => {
+        if (subjects.length === 1) return;
+        setSubjects((prev) => prev.filter((s) => s.id !== id));
+        setCalculated(false);
+      };
+
+      const calculate = () => setCalculated(true);
+      const reset = () => { setSubjects([initialSubject()]); setCalculated(false); };
+
+      const results = calculated
+        ? subjects.map((s) => ({
+            ...s,
+            grade: calcSubjectGrade(s),
+            coef: parseFloat(s.coefficient) || 0,
+            cred: parseFloat(s.credit) || 0,
+          }))
+        : [];
+
+      const totalCoef = results.reduce((a, s) => a + s.coef, 0);
+      const gpa =
+        totalCoef > 0
+          ? results.reduce((a, s) => a + s.grade * s.coef, 0) / totalCoef
+          : 0;
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#0f0f18", fontFamily: "'Segoe UI', Tahoma, sans-serif", direction: "rtl" }}>
+          {/* Header */}
+          <div style={{ background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)", padding: "2.5rem 2rem 2rem", textAlign: "center", borderBottom: "1px solid rgba(99,102,241,0.2)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%)" }} />
+            <div style={{ position: "relative" }}>
+              <div style={{ fontSize: "2.8rem", marginBottom: "0.3rem" }}>🎓</div>
+              <h1 style={{ color: "#e0e7ff", fontSize: "2rem", fontWeight: 800, margin: 0, letterSpacing: "-0.5px" }}>حاسبة المعدل الجامعي</h1>
+              <p style={{ color: "#818cf8", margin: "0.5rem 0 0", fontSize: "0.95rem" }}>أدخل مواد الفصل الدراسي واحسب معدلك بدقة</p>
+            </div>
+          </div>
+
+          <div style={{ maxWidth: 900, margin: "0 auto", padding: "2rem 1rem" }}>
+            {/* Subjects */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              {subjects.map((s, idx) => (
+                <div key={s.id} style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: 16, padding: "1.25rem 1.5rem", transition: "border-color 0.2s", backdropFilter: "blur(10px)" }}>
+                  {/* Subject header */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
+                    <span style={{ color: "#818cf8", fontWeight: 700, fontSize: "0.85rem", background: "rgba(99,102,241,0.15)", padding: "0.2rem 0.7rem", borderRadius: 20 }}>
+                      مادة {idx + 1}
+                    </span>
+                    {subjects.length > 1 && (
+                      <button onClick={() => removeSubject(s.id)} style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", borderRadius: 8, padding: "0.3rem 0.7rem", cursor: "pointer", fontSize: "0.8rem" }}>
+                        حذف ✕
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Row 1: name, coef, credit */}
+                  <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
+                    <div>
+                      <label style={labelStyle}>اسم المادة</label>
+                      <input
+                        placeholder="مثال: رياضيات"
+                        value={s.name}
+                        onChange={(e) => updateSubject(s.id, "name", e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>المعامل</label>
+                      <input
+                        type="number" min="0" step="0.5"
+                        placeholder="2"
+                        value={s.coefficient}
+                        onChange={(e) => updateSubject(s.id, "coefficient", e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Crédit</label>
+                      <input
+                        type="number" min="0" step="0.5"
+                        placeholder="3"
+                        value={s.credit}
+                        onChange={(e) => updateSubject(s.id, "credit", e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 2: checkboxes */}
+                  <div style={{ display: "flex", gap: "1.5rem", marginBottom: "0.75rem" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", color: "#94a3b8", fontSize: "0.9rem" }}>
+                      <input type="checkbox" checked={s.hasTP} onChange={(e) => updateSubject(s.id, "hasTP", e.target.checked)}
+                        style={{ width: 16, height: 16, accentColor: "#6366f1", cursor: "pointer" }} />
+                      يوجد TP
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", color: "#94a3b8", fontSize: "0.9rem" }}>
+                      <input type="checkbox" checked={s.hasTD} onChange={(e) => updateSubject(s.id, "hasTD", e.target.checked)}
+                        style={{ width: 16, height: 16, accentColor: "#6366f1", cursor: "pointer" }} />
+                      يوجد TD
+                    </label>
+                  </div>
+
+                  {/* Row 3: grades */}
+                  <div style={{ display: "grid", gridTemplateColumns: `${s.hasTP ? "1fr " : ""}${s.hasTD ? "1fr " : ""}1fr`, gap: "0.75rem" }}>
+                    {s.hasTP && (
+                      <div>
+                        <label style={labelStyle}>نقطة TP <span style={{ color: "#818cf8", fontSize: "0.75rem" }}>(×0.4)</span></label>
+                        <input type="number" min="0" max="20" step="0.25" placeholder="0–20"
+                          value={s.tp} onChange={(e) => updateSubject(s.id, "tp", e.target.value)} style={inputStyle} />
+                      </div>
+                    )}
+                    {s.hasTD && (
+                      <div>
+                        <label style={labelStyle}>نقطة TD <span style={{ color: "#818cf8", fontSize: "0.75rem" }}>(×0.4)</span></label>
+                        <input type="number" min="0" max="20" step="0.25" placeholder="0–20"
+                          value={s.td} onChange={(e) => updateSubject(s.id, "td", e.target.value)} style={inputStyle} />
+                      </div>
+                    )}
+                    <div>
+                      <label style={labelStyle}>نقطة الامتحان <span style={{ color: "#818cf8", fontSize: "0.75rem" }}>{(s.hasTP || s.hasTD) ? "(×0.6)" : "(100%)"}</span></label>
+                      <input type="number" min="0" max="20" step="0.25" placeholder="0–20"
+                        value={s.exam} onChange={(e) => updateSubject(s.id, "exam", e.target.value)} style={inputStyle} />
+                    </div>
+                  </div>
+
+                  {/* Live preview */}
+                  {calculated && (
+                    <div style={{ marginTop: "1rem", padding: "0.75rem 1rem", background: "rgba(0,0,0,0.3)", borderRadius: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ color: "#94a3b8", fontSize: "0.85rem" }}>معدل المادة</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <span style={{ color: getMentionColor(results.find(r => r.id === s.id)?.grade || 0), fontWeight: 800, fontSize: "1.3rem" }}>
+                          {(results.find(r => r.id === s.id)?.grade || 0).toFixed(2)} / 20
+                        </span>
+                        <span style={{ background: getMentionColor(results.find(r => r.id === s.id)?.grade || 0) + "22", color: getMentionColor(results.find(r => r.id === s.id)?.grade || 0), padding: "0.2rem 0.6rem", borderRadius: 6, fontSize: "0.8rem", fontWeight: 600 }}>
+                          {getMention(results.find(r => r.id === s.id)?.grade || 0)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Buttons */}
+            <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
+              <button onClick={addSubject} style={{ flex: 1, minWidth: 140, background: "rgba(99,102,241,0.12)", border: "1px dashed rgba(99,102,241,0.4)", color: "#818cf8", borderRadius: 12, padding: "0.8rem 1.5rem", cursor: "pointer", fontSize: "0.95rem", fontWeight: 600, fontFamily: "inherit" }}>
+                + إضافة مادة
+              </button>
+              <button onClick={calculate} style={{ flex: 2, minWidth: 180, background: "linear-gradient(135deg, #6366f1, #4f46e5)", border: "none", color: "#fff", borderRadius: 12, padding: "0.8rem 1.5rem", cursor: "pointer", fontSize: "1rem", fontWeight: 700, fontFamily: "inherit", boxShadow: "0 4px 20px rgba(99,102,241,0.4)" }}>
+                🧮 احسب المعدل
+              </button>
+              <button onClick={reset} style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171", borderRadius: 12, padding: "0.8rem 1.2rem", cursor: "pointer", fontSize: "0.9rem", fontFamily: "inherit" }}>
+                إعادة تعيين
+              </button>
+            </div>
+
+            {/* Results */}
+            {calculated && (
+              <div style={{ marginTop: "2rem" }}>
+                {/* Formula note */}
+                <div style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: 12, padding: "0.9rem 1.2rem", marginBottom: "1.5rem", color: "#94a3b8", fontSize: "0.85rem", lineHeight: 1.8 }}>
+                  <strong style={{ color: "#818cf8" }}>📐 طريقة الحساب:</strong><br />
+                  معدل المادة = (متوسط TD/TP × 0.4) + (الامتحان × 0.6) — إذا لم يكن هناك TD/TP فالامتحان يحسب بـ 100%<br />
+                  المعدل العام = Σ(معدل المادة × المعامل) ÷ Σالمعاملات
+                </div>
+
+                {/* Results table */}
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", background: "rgba(255,255,255,0.03)", borderRadius: 12, overflow: "hidden" }}>
+                    <thead>
+                      <tr style={{ background: "rgba(99,102,241,0.15)" }}>
+                        {{"المادة", "المعامل", "Crédit", "المعدل", "م×م", "الحالة"}.map((h) => (
+                          <th key={h} style={{ padding: "0.9rem 1rem", color: "#818cf8", fontWeight: 700, textAlign: "center", fontSize: "0.85rem", borderBottom: "1px solid rgba(99,102,241,0.2)" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {results.map((r, i) => (
+                        <tr key={r.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                          <td style={{ padding: "0.85rem 1rem", color: "#e0e7ff", fontWeight: 600 }}>{r.name || `مادة ${i + 1}`}</td>
+                          <td style={{ padding: "0.85rem 1rem", color: "#94a3b8", textAlign: "center" }}>{r.coef}</td>
+                          <td style={{ padding: "0.85rem 1rem", color: "#94a3b8", textAlign: "center" }}>{r.cred}</td>
+                          <td style={{ padding: "0.85rem 1rem", textAlign: "center" }}>
+                            <span style={{ color: getMentionColor(r.grade), fontWeight: 800, fontSize: "1.05rem" }}>{r.grade.toFixed(2)}</span>
+                          </td>
+                          <td style={{ padding: "0.85rem 1rem", color: "#c7d2fe", textAlign: "center", fontWeight: 600 }}>{(r.grade * r.coef).toFixed(2)}</td>
+                          <td style={{ padding: "0.85rem 1rem", textAlign: "center" }}>
+                            <span style={{ background: getMentionColor(r.grade) + "22", color: getMentionColor(r.grade), padding: "0.2rem 0.6rem", borderRadius: 6, fontSize: "0.78rem", fontWeight: 700 }}>
+                              {getMention(r.grade)}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      <tr style={{ background: "rgba(99,102,241,0.1)", borderTop: "2px solid rgba(99,102,241,0.3)" }}>
+                        <td style={{ padding: "0.85rem 1rem", color: "#e0e7ff", fontWeight: 700 }}>المجموع</td>
+                        <td style={{ padding: "0.85rem 1rem", color: "#c7d2fe", textAlign: "center", fontWeight: 700 }}>{totalCoef}</td>
+                        <td style={{ padding: "0.85rem 1rem", color: "#c7d2fe", textAlign: "center" }}>{results.reduce((a, r) => a + r.cred, 0)}</td>
+                        <td colSpan={3} />
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* GPA Card */}
+                <div style={{ marginTop: "1.5rem", background: `linear-gradient(135deg, ${getMentionColor(gpa)}22 0%, rgba(99,102,241,0.15) 100%)`, border: `2px solid ${getMentionColor(gpa)}55`, borderRadius: 20, padding: "2rem", textAlign: "center" }}>
+                  <p style={{ color: "#94a3b8", margin: "0 0 0.5rem", fontSize: "0.95rem" }}>المعدل العام للفصل</p>
+                  <div style={{ fontSize: "4rem", fontWeight: 900, color: getMentionColor(gpa), lineHeight: 1, marginBottom: "0.5rem" }}>
+                    {gpa.toFixed(2)}
+                  </div>
+                  <p style={{ color: "#94a3b8", margin: "0 0 0.75rem", fontSize: "0.85rem" }}>من 20</p>
+                  <div style={{ display: "inline-block", background: getMentionColor(gpa) + "33", color: getMentionColor(gpa), padding: "0.4rem 1.5rem", borderRadius: 30, fontWeight: 800, fontSize: "1.1rem" }}>
+                    {getMention(gpa)}
+                  </div>
+                  <p style={{ color: "#64748b", margin: "1rem 0 0", fontSize: "0.8rem" }}>
+                    Σ(معدل × معامل) = {results.reduce((a, r) => a + r.grade * r.coef, 0).toFixed(2)} ÷ Σمعاملات = {totalCoef}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const labelStyle = {
+      display: "block",
+      color: "#64748b",
+      fontSize: "0.78rem",
+      fontWeight: 600,
+      marginBottom: "0.35rem",
+      letterSpacing: "0.02em",
+    };
+
+    const inputStyle = {
+      width: "100%",
+      background: "rgba(0,0,0,0.3)",
+      border: "1px solid rgba(99,102,241,0.2)",
+      borderRadius: 10,
+      padding: "0.6rem 0.85rem",
+      color: "#e0e7ff",
+      fontSize: "0.95rem",
+      fontFamily: "inherit",
+      outline: "none",
+      boxSizing: "border-box",
+      transition: "border-color 0.2s",
+    };
+
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
